@@ -6,6 +6,8 @@
 
 This repository is a missed call text-back service for a small business. When a customer calls a Sent number and nobody picks up, the app texts the caller within seconds, says that the business will answer, and puts the caller's reply on a page where the front desk can handle it. Sent takes the call, rings the business phone and reports what happened. The app decides what the caller hears and whether to send a text, and it enforces every texting rule in code.
 
+It runs in two ways that share the same code. Always on, on Render or in Docker, one process does the background work. Serverless, on Vercel, each background task is handed to `waitUntil` and Vercel Cron runs the periodic checks. See [Choose where to run it](#choose-where-to-run-it).
+
 <p>
   <a href="https://github.com/sentdm-examples/missed-call-text-back/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sentdm-examples/missed-call-text-back/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Node 22" src="https://img.shields.io/badge/Node-22-339933?logo=nodedotjs&logoColor=white">
@@ -40,7 +42,7 @@ A small office misses calls while the staff are with a patient or a customer. Mo
 | A failing Sent API breaks the call | The callback only writes one row and answers. The text, the alert and every retry run after the answer. |
 | Not knowing whether setup works | `npm run doctor` and the readiness card check the real account: key, number, callback address, webhook, template and reply channel. |
 
-**Contents:** [Demo](#demo) · [How it works](#how-it-works) · [Features](#features) · [Stack](#stack) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Behaviour](#behaviour) · [Key integration points](#key-integration-points) · [Failure behavior](#failure-behavior) · [Security design](#security-design) · [Configuration](#configuration) · [API](#api) · [Project layout](#project-layout) · [Deploying](#deploying) · [Requirements](#requirements) · [What was tested](#what-was-tested) · [FAQ](#faq)
+**Contents:** [Demo](#demo) · [How it works](#how-it-works) · [Choose where to run it](#choose-where-to-run-it) · [Features](#features) · [Stack](#stack) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [Behaviour](#behaviour) · [Key integration points](#key-integration-points) · [Failure behavior](#failure-behavior) · [Security design](#security-design) · [Configuration](#configuration) · [API](#api) · [Project layout](#project-layout) · [Deploying](#deploying) · [Deploy on Vercel](#deploy-on-vercel) · [Requirements](#requirements) · [What was tested](#what-was-tested) · [FAQ](#faq)
 
 ## Demo
 
@@ -93,6 +95,23 @@ flowchart LR
 
 Sent allows one dial per answer and sends no further question when the dialed phone does not pick up. This is why the app learns about a missed call from the webhook or the call record and not from the callback, and why it rings one phone (`FORWARD_TO`) and not a list. To reach several people, use a hunt group at your phone provider and put its number in `FORWARD_TO`.
 
+## Choose where to run it
+
+The callback, the rules, the admin page and the stores are the same in both modes. The `VERCEL` environment variable, which Vercel sets in every deployment, selects the serverless mode.
+
+| | Always on | Serverless |
+| --- | --- | --- |
+| Where | Render, Docker or any machine that keeps a process running | Vercel |
+| Selected by | The default | `VERCEL` is set |
+| Database | SQLite by default, or Postgres | Postgres, because a function keeps no files |
+| Text-back, alerts | Run in the process after the answer | Each task goes to `waitUntil`, so the function stays alive until it finishes |
+| Retries, status checks, reconcile | A timer runs them every 15 seconds | Vercel Cron calls `/api/cron/tick`, and a webhook starts them at most every 30 seconds per instance |
+| Extra setting | None | `CRON_SECRET` |
+| Instances | One | As many as the traffic needs |
+| First call after an idle period | Answered at once | A cold start comes first, see [Cold starts](#cold-starts) |
+
+Always on is the simplest setup and answers every call at the same speed. Serverless costs nothing while no call arrives and needs no server to look after, at the price of a cold start and a schedule for the periodic checks. [Deploying](#deploying) has the steps for each.
+
 ## Features
 
 The app rings one phone, speaks an after hours message, texts the caller once per window, schedules texts around quiet hours, tracks delivery, collects replies, honors STOP and posts alerts to a Slack compatible address. The admin page has a readiness card and masks numbers outside the detail views. See [docs/features.md](docs/features.md) for the full list.
@@ -101,9 +120,9 @@ The app rings one phone, speaks an after hours message, texts the caller once pe
 
 | Layer | Choice |
 | --- | --- |
-| Runtime | Node 22, Next.js 16 route handlers, TypeScript strict |
+| Runtime | Node 22, Next.js 16 route handlers, TypeScript strict, one Node process or Vercel Functions |
 | Messages and calls | `@sentdm/sentdm` 0.55 in one module |
-| Storage | SQLite (`node:sqlite`) by default, Postgres when `DATABASE_URL` is set |
+| Storage | SQLite (`node:sqlite`) by default, Postgres when `DATABASE_URL` or `POSTGRES_URL` is set, and always Postgres on Vercel |
 | UI | React 19, the Sent visual style, no third party scripts or fonts from a CDN |
 | Checks | Biome, a prose check, the Node test runner on both databases, `npm audit`, CodeQL |
 
@@ -111,7 +130,7 @@ The app rings one phone, speaks an after hours message, texts the caller once pe
 
 - Node 22.13 or newer.
 - A Sent account with phone calls enabled by Sent support (support@sent.dm), a number with calls on and an SMS sender. See [docs/going-live.md](docs/going-live.md).
-- A public HTTPS address for the callback and the webhook. A tunnel works while you develop, because Sent only calls public addresses.
+- A public HTTPS address for the callback and the webhook. A tunnel works while you develop, because Sent only calls public addresses. A Vercel deployment already has one.
 
 ## Quick start
 
@@ -250,6 +269,7 @@ messageId = await sent.send({ to: call.caller, template: { name, parameters }, s
 | The question has an unknown type | The app hangs up. |
 | The database fails while saving the call | The app still answers, and the call is learned from the webhook. |
 | The process restarts between a miss and its text | Unfinished texts and misses without a text are picked up again. |
+| A Vercel function reaches its time limit before the text goes out | Vercel cancels the work. The next periodic check sends the text again with the same idempotency key, so the caller gets one text. |
 | A call is reported as answered after the text was scheduled | The scheduled text is called off, and the call is marked answered with a note. |
 | The alert endpoint fails | The alert stays in the outbox and is retried up to eight times. Nothing else waits for it. |
 | The caller texted STOP while a text was scheduled | The scheduled text is called off and the opt-out is stored. |
@@ -273,9 +293,11 @@ The callback and webhook signatures are checked in constant time over the raw bo
 | `BOOKING_LINK` | Optional. Selects the template with a booking link. |
 | `SENT_TEMPLATE_NAME`, `SENT_TEMPLATE_NO_LINK_NAME` | The template for each case. Each accepts a comma separated list, and the first approved name wins. |
 | `ALERT_WEBHOOK_URL` | Optional Slack compatible address for missed call and reply alerts. |
-| `PUBLIC_URL` | The HTTPS address of the app. The setup commands and the readiness card use it. |
-| `ADMIN_PASSWORD` | Locks the admin page. Without it the page is open and the app warns. |
-| `DATABASE_URL` | Postgres URL. SQLite in `data/` when empty. |
+| `PUBLIC_URL` | The HTTPS address of the app. The setup commands and the readiness card use it. On Vercel, set it only for a custom domain, because the card reads the address of the request otherwise. |
+| `ADMIN_PASSWORD` | Locks the admin page. Without it the page is open and the app warns. Use at least 8 characters. |
+| `DATABASE_URL` | Postgres URL. SQLite in `data/` when empty. The app reads `POSTGRES_URL` and then `POSTGRES_URL_NON_POOLING` when it is empty, which are the names that a Vercel Postgres database sets. Vercel needs one of the three. |
+| `CRON_SECRET` | Required on Vercel, optional elsewhere. At least 16 letters, numbers or symbols without spaces. Vercel sends it as `Authorization: Bearer <value>` to `/api/cron/tick`, and the route refuses every other request. |
+| `TRUST_PROXY` | Set it to `1` behind Render or Vercel, so that the login lockout and the secure cookie use the address that the proxy forwards. |
 | `SENT_SANDBOX` | Sandbox mode, which Sent validates and does not deliver. |
 
 See [.env.example](.env.example) for the rest.
@@ -287,6 +309,7 @@ See [.env.example](.env.example) for the rest.
 | `POST /voice/callback` | Signed questions from Sent. Answers with an action. |
 | `POST /webhooks/sent` | Signed `call`, `message` and `contact` events. |
 | `GET /healthz` | Liveness. |
+| `GET /api/cron/tick` | Runs the periodic checks once. Needs `Authorization: Bearer <CRON_SECRET>`, and answers `401` otherwise. Vercel Cron calls it. |
 | `GET /api/config` | Business name, timezone and sandbox flag. |
 | `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session` | Admin session. |
 | `GET /api/admin/summary`, `GET /api/admin/settings`, `GET /api/admin/readiness` | Counts, settings and checks. |
@@ -304,18 +327,20 @@ curl -b jar http://localhost:3000/api/admin/calls
 ```text
 missed-call-text-back/
 ├── .github/                                                        CI (SQLite and Postgres 17), CodeQL and its config, dependency review, Dependabot
+├── .vercelignore                                                   Files that a Vercel upload leaves out
 ├── app/                                                            Next.js routes
 │   ├── voice/
 │   │   └── callback/                                               POST /voice/callback, the question from Sent
 │   ├── webhooks/
 │   │   └── sent/                                                   POST /webhooks/sent, call, message and contact events
 │   ├── api/
-│   │   └── [...path]/                                              Admin and public JSON API
+│   │   ├── [...path]/                                              Admin and public JSON API
+│   │   └── cron/tick/                                              GET /api/cron/tick, the periodic checks that Vercel Cron starts
 │   ├── admin/                                                      Admin page and sign-in page (login/)
 │   ├── healthz/                                                    Liveness check
 │   ├── globals.css                                                 The Sent style
 │   └── layout.tsx, page.tsx                                        Root layout and home page
-├── components/                                                     Admin page components
+├── components/                                                     Admin page components and the setup problem page
 ├── docs/                                                           Features, security, going live, sending to real phones, assets
 │   ├── templates/                                                  The two text templates that setup:templates creates
 │   └── screenshots/                                                1280 by 800 screenshots of the admin page
@@ -325,7 +350,7 @@ missed-call-text-back/
 │   └── fonts/                                                      Inter, bundled
 ├── scripts/                                                        CLI (cli.ts, commands.ts), demo data (seed-demo.ts, demo-sent.ts), prose check
 ├── src/
-│   ├── api.ts                                                      Callback, webhook and admin routes as a function from Request to Response
+│   ├── api.ts                                                      Callback, webhook, cron and admin routes as a function from Request to Response
 │   ├── app.ts                                                      Wires the services together
 │   ├── voice.ts                                                    Question parser and answer builder
 │   ├── calls.ts                                                    Call states, missed call detection, reconcile
@@ -337,14 +362,20 @@ missed-call-text-back/
 │   ├── readiness.ts                                                Checks behind the readiness card and doctor
 │   ├── store.ts, sql-store.ts, sqlite-store.ts, postgres-store.ts  Storage
 │   ├── config.ts, bootstrap.ts, runtime.ts, background.ts          Settings, start and background work
+│   ├── serverless.ts                                               Serverless mode: the waitUntil background and the checks after a webhook
 │   └── signature.ts, auth.ts, http.ts, dial-codes.ts, next-*.ts    Helpers
 ├── tests/                                                          The test suite, a fake Sent client and stand-in servers
+├── vercel.json                                                     Vercel settings: the cron job for /api/cron/tick
 └── Dockerfile, render.yaml                                         Container and Render blueprint
 ```
 
 ## Deploying
 
-The callback must answer within 2.5 seconds, and the text-back, the retries and the status checks run in the background after the answer. This needs a server that stays on, so the repo supports Render and Docker and does not support Vercel. A serverless function stops working once it has answered, SQLite needs a disk, and the app refuses to start when it finds `VERCEL` in the environment.
+The callback must answer within 2.5 seconds, and the text-back, the retries and the status checks run after the answer. The repo supports two ways to host that. Pick one with [Choose where to run it](#choose-where-to-run-it).
+
+### Always on: Render or Docker
+
+A process that keeps running does the background work itself, so it needs no schedule. Render and Docker fit. A host that sleeps when idle does not, because the first call after a sleep would time out.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sentdm-examples/missed-call-text-back)
 
@@ -356,6 +387,140 @@ docker run --env-file .env -p 3000:3000 -v missed-calls-data:/app/data missed-ca
 ```
 
 Go-live checklist: set `ADMIN_PASSWORD`, serve over HTTPS, use Postgres or a persistent disk, run one instance, run `setup:number` and `setup:webhook` for the real address, run `doctor -- --test`, finish 10DLC for US numbers and rotate any key that leaked. The steps are in [docs/going-live.md](docs/going-live.md).
+
+### Serverless: Vercel
+
+Vercel runs the app as functions that exist only while a request is served. Three things make that work:
+
+- A Vercel function answers the callback within 2.5 seconds. Sent posts the question, the function stores the call and returns the answer.
+- Work after the answer, such as the text-back and the alerts, goes to `waitUntil` from `@vercel/functions`. Vercel keeps the function alive until that work finishes, within the function's maximum duration.
+- Nothing keeps a timer between requests, so the periodic checks run from Vercel Cron, which calls an authenticated route, and from webhooks.
+
+Postgres is required, because a function keeps no files. Follow [Deploy on Vercel](#deploy-on-vercel).
+
+## Deploy on Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsentdm-examples%2Fmissed-call-text-back&env=SENT_DM_API_KEY%2CVOICE_NUMBER%2CFORWARD_TO%2CBUSINESS_NAME%2CADMIN_PASSWORD%2CCRON_SECRET&envDescription=The%20Sent%20API%20key%2C%20the%20Sent%20number%2C%20the%20phone%20to%20ring%2C%20the%20business%20name%2C%20an%20admin%20password%20and%20a%20random%20cron%20secret%20of%20at%20least%2016%20characters&envLink=https%3A%2F%2Fgithub.com%2Fsentdm-examples%2Fmissed-call-text-back%23configuration&project-name=missed-call-text-back&repository-name=missed-call-text-back)
+
+You need a Vercel account and a Sent account with calls enabled. See [docs/going-live.md](docs/going-live.md) for the account side.
+
+### 1. Deploy
+
+Click the button and fill in the six values it asks for:
+
+- `SENT_DM_API_KEY`
+- `VOICE_NUMBER`, the Sent number that takes the calls, in international format
+- `FORWARD_TO`, the phone that rings
+- `BUSINESS_NAME`
+- `ADMIN_PASSWORD`, at least 8 characters
+- `CRON_SECRET`, a random value of at least 16 letters and numbers. On your computer, `openssl rand -hex 24` makes one.
+
+The first deploy builds, and the app then shows a Setup needed page that says no Postgres database is set. That is expected, and the next step fixes it.
+
+### 2. Add a database
+
+Vercel keeps no files between requests, so the app stores its data in Postgres.
+
+1. Open the **Storage** tab of the project.
+2. Create a **Neon** Postgres database and connect it to the project.
+3. Redeploy from the **Deployments** tab.
+
+Vercel sets `DATABASE_URL` for a Neon database, and `POSTGRES_URL` for an older Vercel Postgres database. The app reads `DATABASE_URL` first, then `POSTGRES_URL`, then `POSTGRES_URL_NON_POOLING`. It creates its tables on the first request. Pick the same region for the database and the function, so each query stays fast.
+
+### 3. Copy the production domain
+
+Open **Settings**, then **Domains**, and copy the address that ends in `.vercel.app`. Use that address and not the link of a single deployment. Vercel protects those links with a sign-in page, and Sent cannot get past it.
+
+With a custom domain, add it under **Domains** and set `PUBLIC_URL` to `https://your-domain.example` in the project variables.
+
+### 4. Set up Sent
+
+Run this on your own computer, with the production domain from step 3.
+
+```bash
+git clone https://github.com/sentdm-examples/missed-call-text-back.git
+cd missed-call-text-back
+npm install
+cp .env.example .env          # set SENT_DM_API_KEY, VOICE_NUMBER, BUSINESS_NAME and PUBLIC_URL=https://YOUR-PROJECT.vercel.app
+npm run setup:templates
+npm run setup:number -- --url https://YOUR-PROJECT.vercel.app
+npm run setup:webhook -- https://YOUR-PROJECT.vercel.app
+```
+
+`setup:number` saves `SENT_VOICE_CALLBACK_SECRET` and `setup:webhook` saves `SENT_DM_WEBHOOK_SECRET` to `.env`. Neither prints it, and Sent shows each only once. The templates need approval from Sent before a text-back can go out.
+
+### 5. Give Vercel the secrets
+
+In the project, open **Settings**, then **Environment Variables**. Add the variables below and redeploy.
+
+| Variable | Value |
+| --- | --- |
+| `SENT_VOICE_CALLBACK_SECRET` | From `.env`. |
+| `SENT_DM_WEBHOOK_SECRET` | From `.env`. |
+| `TRUST_PROXY` | `1`. The login lockout and the secure cookie then use the address that Vercel forwards. |
+| `BUSINESS_TIMEZONE`, `BUSINESS_HOURS`, `QUIET_HOURS` and the other settings you changed | As in `.env.example`. |
+| `PUBLIC_URL` | Only for a custom domain. |
+
+### 6. Check the setup
+
+Open the production address and sign in with the admin password. The readiness card shows two checks that exist only on Vercel: **Database** and **Periodic checks**. Then, from your computer:
+
+```bash
+npm run doctor
+npm run doctor -- --test
+```
+
+The first command checks the Sent account against the address in `PUBLIC_URL`. The second makes Sent send a test question to the callback. To check the Vercel settings in a local copy of the production variables, add `--vercel`: `npm run doctor -- --vercel` lists a missing `CRON_SECRET` or Postgres URL.
+
+### The periodic checks
+
+`vercel.json` has one cron job:
+
+```json
+{ "path": "/api/cron/tick", "schedule": "0 5 * * *" }
+```
+
+Vercel calls `GET /api/cron/tick` with `Authorization: Bearer <CRON_SECRET>`. The route compares the value in constant time and answers `401` when `CRON_SECRET` is not set or does not match, and it runs nothing in that case. A valid call runs the same checks that the timer runs in always on mode, once, and answers `{"ok":true,"tickedAt":"...","durationMs":...}`:
+
+- Calls that no webhook reported are looked up at Sent and settled as missed or answered.
+- Texts that were not sent, such as a send that failed for a moment, are sent again with the same idempotency key.
+- Missed calls that have no text yet are considered again.
+- The status of open texts is read from Sent.
+- Alerts that failed are posted again.
+
+The default runs once a day at 05:00 UTC, because a schedule that runs more often fails the deployment on the Hobby plan. These are the limits of Vercel:
+
+| Plan | Cron jobs per project | Shortest interval | Timing |
+| --- | --- | --- | --- |
+| Hobby | 100 | Once per day | Any time in the scheduled hour |
+| Pro | 100 | Once per minute | In the scheduled minute |
+| Enterprise | 100 | Once per minute | In the scheduled minute |
+
+On Hobby, the normal text-back does not wait for the schedule. The webhook that reports the miss sends the text at once, and every webhook also starts the checks above, at most once every 30 seconds per instance. What waits for the next webhook or the daily run is the safety net: retrying a text that Sent refused for a moment, finding a call whose webhook never arrived, and reading delivery status when status webhooks do not come.
+
+On Pro, change the schedule to every minute in `vercel.json` and redeploy:
+
+```json
+{ "path": "/api/cron/tick", "schedule": "* * * * *" }
+```
+
+Vercel runs cron jobs only on the production deployment, does not retry a failed run, delivers on a best effort basis and can deliver one run twice. Every check is safe to repeat. A changed `CRON_SECRET` takes effect after a redeploy.
+
+### Function time
+
+Every route sets its own limit. The callback and the webhook may run for 30 seconds, and the cron route for 60 seconds. That covers the text-back with its two Sent calls and a tick that settles up to 20 calls. A function stops at its limit, and Vercel cancels the work handed to `waitUntil` with it. Hobby allows up to 300 seconds, so no limit here is near the cap of any plan.
+
+### Cold starts
+
+A function that has been idle starts a new instance before it answers. The first request loads the app, opens one Postgres connection and creates the tables in a single request when they are missing. Several first requests at once wait for each other and none fails. The start makes no call to Sent, so a cold start adds only the load of the app and the database connection to the callback.
+
+A Neon database on the free plan scales to zero after 5 minutes without queries and wakes within a few hundred milliseconds on the next one. After a quiet spell, the first call is the slowest, because the instance and the database both wake up. Fluid compute on Vercel pre-warms production functions, and a per minute cron on Pro also keeps the database awake. If a callback takes longer than 2.5 seconds, the call fails with `callback_timeout`. After setup, place one test call after the app has been idle, and read the answer time in the function logs.
+
+### Other settings
+
+- Postgres is always used. On Vercel the SQLite file is never read, and `DATABASE_PATH` is ignored.
+- `output: 'standalone'` is for Docker. The Vercel build leaves it out, because Vercel builds its own output.
+- The callback keeps the raw body for the signature check. The route handlers read the bytes before anything parses them.
 
 ## Requirements
 
@@ -373,12 +538,13 @@ A text can fail because the account has no sender for the caller's country, beca
 
 | Area | Result |
 | --- | --- |
-| Test suite | `npm test` runs 1558 tests with the Node test runner. They cover the callback answers, missed call detection, the text-back rules, quiet hours and time zones, the signature checks, webhooks, replies and STOP, the admin API and sign-in, the CLI, and both stores (SQLite, and Postgres in CI) against scripted stand-ins for Sent. |
+| Test suite | `npm test` runs 1634 tests with the Node test runner. They cover the callback answers, missed call detection, the text-back rules, quiet hours and time zones, the signature checks, webhooks, replies and STOP, the admin API and sign-in, the CLI, and both stores (SQLite, and Postgres in CI) against scripted stand-ins for Sent. They also cover the serverless mode: the hand-off of every background task to `waitUntil`, the cron route with a missing, wrong and right secret, the `POSTGRES_URL` fallbacks, the Vercel settings and their error messages, and twenty tables created at the same moment on Postgres. |
 | Demo data | `scripts/seed-demo.ts` posts signed questions and events to the running app with a stand-in for the Sent API. The recording and the screenshots come from it. |
 | Real Sent account | The readiness checks were run against a real Sent account. Nothing beyond those account level checks was run against Sent. |
 | Inbound call | No real inbound call has been placed against this app. |
 | Text delivery | Delivery of a text to a real phone has not been checked. |
 | Render | `render.yaml` and the `Dockerfile` are in the repo. The Render deployment itself has not been made. |
+| Vercel | The app was deployed to a Vercel production domain with a Neon Postgres database, using Neon's pooled connection string, in sandbox mode. Signed requests from `npm run simulate` were answered: the callback returned the dial answer, a missed call produced one text through `waitUntil` after the answer, repeat calls from the same caller were skipped, and a reply and a STOP were recorded. `/api/cron/tick` answered `401` without the secret and with a wrong one and `200` with the right one, and the readiness card reported the database and the periodic checks as OK. Not checked: a call placed by Sent, a Vercel Cron run, and the cold start time against Sent's 2.5 second deadline. |
 
 ## FAQ
 
@@ -402,9 +568,21 @@ None of the standard `sent_` templates on a Sent account mentions a missed call,
 
 No. The answer always sets `record` to false.
 
+**Can I run it on Vercel?**
+
+Yes. Three parts of the always on design needed an answer. A function can reply within the 2.5 second deadline. The work after the reply goes to `waitUntil`, so Vercel keeps the function alive until the text-back has gone out. The periodic checks no longer need a timer, because Vercel Cron calls `/api/cron/tick` and each webhook starts the checks too. Postgres is required, because a function keeps no files. [Deploy on Vercel](#deploy-on-vercel) has the steps.
+
+**Which Vercel plan do I need?**
+
+Hobby works, and so does Pro. The only difference is the schedule of the cron job. Hobby accepts one run per day, so the default in `vercel.json` is daily, and retries and reconcile then rely on webhooks between the runs. Pro accepts one run per minute. Change the schedule in `vercel.json` to `* * * * *` on Pro.
+
+**What does a cold start cost?**
+
+The first request to a new function instance loads the app, opens a Postgres connection and creates the tables if they are missing, with no call to Sent. A Neon database that scaled to zero adds a few hundred milliseconds. The callback has 2.5 seconds, and the first call after a quiet spell is the one at risk. [Cold starts](#cold-starts) lists what lowers the risk.
+
 **Can two instances run together?**
 
-Not yet. The background checks and the alert outbox run inside the process, and SQLite is a single file.
+On Render or Docker, run one. The background checks and the alert outbox run inside the process, and SQLite is a single file. On Vercel, several instances run side by side by design, on Postgres. The text per caller, the daily cap, the sending claim and the alert lock are each one database statement, a call changes state only through a guarded update, and a text carries an idempotency key from its call id, so two instances do not send twice.
 
 **What happens to the numbers in the database?**
 

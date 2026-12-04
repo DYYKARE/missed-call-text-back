@@ -32,6 +32,8 @@ export interface Config {
   sandbox: boolean;
   databasePath: string;
   databaseUrl: string;
+  serverless: boolean;
+  cronSecret: string;
 }
 
 const MAX_NAME_LENGTH = 40;
@@ -144,8 +146,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const templateName = text('SENT_TEMPLATE_NAME', 'missed_call_text_back');
   const templateNoLinkName = text('SENT_TEMPLATE_NO_LINK_NAME', 'missed_call_text_back_no_link');
 
-  const databaseUrl = text('DATABASE_URL') || text('POSTGRES_URL');
-  if (databaseUrl && !/^postgres(ql)?:\/\//.test(databaseUrl)) problems.push('DATABASE_URL must be a Postgres connection string that starts with postgres:// or postgresql://');
+  const serverless = text('VERCEL') !== '';
+  const databaseVariable = ['DATABASE_URL', 'POSTGRES_URL', 'POSTGRES_URL_NON_POOLING'].find((name) => text(name) !== '');
+  const databaseUrl = databaseVariable ? text(databaseVariable) : '';
+  if (databaseUrl && !/^postgres(ql)?:\/\//.test(databaseUrl)) problems.push(`${databaseVariable} must be a Postgres connection string that starts with postgres:// or postgresql://`);
+  if (serverless && !databaseUrl) {
+    problems.push(
+      'No Postgres database is set. Vercel keeps no files between requests, so the SQLite file cannot be used there. Open the Storage tab of the Vercel project, create a Neon Postgres database, connect it to the project and redeploy. Vercel then sets POSTGRES_URL. You can set DATABASE_URL yourself instead.',
+    );
+  }
+
+  const cronSecret = env.CRON_SECRET ?? '';
+  if (cronSecret !== '' && !/^[\x21-\x7e]{16,}$/.test(cronSecret)) {
+    problems.push('CRON_SECRET must be at least 16 characters long and use only letters, numbers and symbols, with no spaces or line breaks, because Vercel sends it in an HTTP header');
+  }
+  if (serverless && cronSecret === '') {
+    problems.push('CRON_SECRET is not set. Vercel Cron sends it to /api/cron/tick, which runs the retries and the status checks, and the route refuses every request without it. Add a random value of at least 16 characters in Settings, Environment Variables, and redeploy.');
+  }
 
   const proxy = text('TRUST_PROXY');
   const trustProxy: boolean | number | string = proxy === '' || proxy === 'false' ? false : proxy === 'true' ? true : /^\d+$/.test(proxy) ? Number(proxy) : proxy;
@@ -194,5 +211,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sandbox: env.SENT_SANDBOX === 'true',
     databasePath: text('DATABASE_PATH', './data/missed-calls.db'),
     databaseUrl,
+    serverless,
+    cronSecret,
   };
 }

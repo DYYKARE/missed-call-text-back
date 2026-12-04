@@ -396,6 +396,44 @@ describe('number', () => {
   });
 });
 
+describe('doctor on Vercel settings', () => {
+  const POSTGRES = 'postgres://tester@localhost/calls';
+  const SECRET = 'Zk3pQ9vLm2XcT7bRw5HnY8dA';
+
+  test('with VERCEL set the output includes the database and the periodic checks', async () => {
+    const result = await run(['doctor'], configured({ VERCEL: '1', DATABASE_URL: POSTGRES, CRON_SECRET: SECRET }));
+    assert.equal(result.code, 0, result.text);
+    assert.match(result.text, /\[ok {2}\] Database: Postgres is in use/);
+    assert.match(result.text, /\[ok {2}\] Periodic checks: CRON_SECRET is set/);
+    assert.ok(!result.text.includes(SECRET));
+  });
+
+  test('--vercel checks the local settings as Vercel would read them', async () => {
+    const result = await run(['doctor', '--vercel'], configured({ DATABASE_URL: POSTGRES, CRON_SECRET: SECRET }));
+    assert.equal(result.code, 0, result.text);
+    assert.match(result.text, /\[ok {2}\] Database/);
+    assert.match(result.text, /\[ok {2}\] Periodic checks/);
+  });
+
+  test('--vercel lists what is missing for Vercel', async () => {
+    const result = await run(['doctor', '--vercel'], configured());
+    assert.equal(result.code, 1);
+    assert.match(result.text, /The configuration has problems/);
+    assert.match(result.text, /No Postgres database is set/);
+    assert.match(result.text, /CRON_SECRET is not set/);
+  });
+
+  test('without the flag no Vercel line appears and a missing cron secret is not a problem', async () => {
+    const result = await run(['doctor'], configured());
+    assert.equal(result.code, 0, result.text);
+    assert.doesNotMatch(result.text, /Periodic checks|Database:/);
+  });
+
+  test('the usage text names the flag', () => {
+    assert.ok(USAGE.includes('--vercel'));
+  });
+});
+
 describe('doctor', () => {
   const lines = (result: { out: string[] }) => result.out.slice(0, -1);
   const FIX = 'Something needs your attention. Fix the lines marked FAIL and run the command again.';

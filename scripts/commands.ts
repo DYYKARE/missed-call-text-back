@@ -21,7 +21,7 @@ export const USAGE = `Usage:
   npm run setup:templates
   npm run setup:webhook -- https://your-public-address
   npm run setup:number -- [+14155550100] [--url https://your-public-address] [--rotate] [--test]
-  npm run doctor -- [--test]
+  npm run doctor -- [--test] [--vercel]
   npm run simulate -- <missed|answered|voicemail|hidden|repeat|reply|stop|status> [--url http://localhost:3000] [--from +14155550142] [--text "..."] [--message <id>] [--allow-live]`;
 
 const WEBHOOK_EVENTS = ['call', 'message', 'contact'];
@@ -169,7 +169,7 @@ async function runCallbackTest(ctx: CliContext, sent: Sent, number: string): Pro
 async function doctor(ctx: CliContext, args: string[]): Promise<number> {
   let config: Config;
   try {
-    config = loadConfig(ctx.env);
+    config = loadConfig(flag(args, '--vercel') ? { ...ctx.env, VERCEL: ctx.env.VERCEL || '1' } : ctx.env);
   } catch (err) {
     if (!(err instanceof ConfigError)) throw err;
     ctx.err('The configuration has problems:');

@@ -131,6 +131,18 @@ function withLocal(checks: Check[], config: Config): Check[] {
       ? make('admin', 'Admin password', config.adminPassword.length < 8 ? 'warn' : 'ok', config.adminPassword.length < 8 ? 'ADMIN_PASSWORD is shorter than 8 characters.' : 'The admin page is behind a password.')
       : make('admin', 'Admin password', 'warn', 'ADMIN_PASSWORD is not set, so the admin page is open to anyone who can reach this server.'),
   );
+  if (config.serverless) {
+    checks.push(
+      config.databaseUrl
+        ? make('database', 'Database', 'ok', 'Postgres is in use, so the data stays between requests.')
+        : make('database', 'Database', 'fail', 'No Postgres URL is set. Vercel keeps no files between requests. Connect a Postgres database in the Storage tab or set DATABASE_URL, then redeploy.'),
+    );
+    checks.push(
+      config.cronSecret
+        ? make('cron', 'Periodic checks', 'ok', 'CRON_SECRET is set, so Vercel Cron can run /api/cron/tick for the retries and the status checks.')
+        : make('cron', 'Periodic checks', 'fail', 'CRON_SECRET is not set, so /api/cron/tick refuses Vercel Cron. Retries, status checks and alerts then wait for a webhook. Set CRON_SECRET and redeploy.'),
+    );
+  }
   checks.push(
     config.alertWebhookUrl ? make('alerts', 'Alerts', 'info', 'New missed calls and replies are posted to ALERT_WEBHOOK_URL.') : make('alerts', 'Alerts', 'info', 'ALERT_WEBHOOK_URL is not set, so no alerts are posted.'),
   );

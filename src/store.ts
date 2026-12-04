@@ -272,10 +272,10 @@ export const toAlert = (row: AlertRow): Alert => ({
   lastError: row.last_error,
 });
 
-export async function openStore(config: Pick<Config, 'databaseUrl' | 'databasePath'>): Promise<Store> {
+export async function openStore(config: Pick<Config, 'databaseUrl' | 'databasePath'> & { serverless?: boolean }): Promise<Store> {
   if (config.databaseUrl) {
     const { PostgresStore } = await import('./postgres-store');
-    return PostgresStore.connect(config.databaseUrl);
+    return PostgresStore.connect(config.databaseUrl, { serverless: config.serverless === true });
   }
   const { SqliteStore } = await import('./sqlite-store');
   return new SqliteStore(config.databasePath);

@@ -68,7 +68,8 @@ When `ALERT_WEBHOOK_URL` is set, each new missed call and each new reply posts `
 
 ## Operations
 
-- SQLite by default, Postgres when `DATABASE_URL` is set. The same test suite runs on both.
-- One instance. The background checks, the retries and the alert outbox run inside the process.
+- SQLite by default, Postgres when `DATABASE_URL` is set, or `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING` as the names that Vercel sets. The same test suite runs on both.
+- Always on, on Render or Docker: one instance. The background checks, the retries and the alert outbox run inside the process.
+- Serverless, on Vercel with Postgres: each background task goes to `waitUntil`, Vercel Cron calls `/api/cron/tick` with `CRON_SECRET` for the periodic checks, and each webhook starts them at most every 30 seconds per instance.
 - Unfinished texts and misses without a text are picked up again after a restart.
 - Security headers on every response, a body size limit and path checks on the admin API.

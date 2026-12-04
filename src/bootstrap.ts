@@ -1,6 +1,7 @@
 import { type App, createApp } from './app';
 import { ConfigError, type Config, loadConfig } from './config';
 import { explainSentError, createSentClient } from './messenger';
+import { createServerlessBackground, tickAfterWebhooks } from './serverless';
 import { openStore, type Store } from './store';
 
 export class StartupError extends Error {}
@@ -37,26 +38,31 @@ export function startupWarnings(config: Config): string[] {
 
 export async function createRuntime(): Promise<Runtime> {
   const config = readConfig();
-  if (process.env.VERCEL) {
-    throw new StartupError('Cannot start on Vercel: each call question needs a server that keeps running, and the text-back, the retries and the status checks run in the background. Use Render or Docker.');
-  }
-
   let store: Store;
   try {
     store = await openStore(config);
   } catch (err) {
-    throw new StartupError(`Cannot open the database at ${config.databaseUrl ? 'DATABASE_URL' : config.databasePath}: ${err instanceof Error ? err.message : String(err)}. Check the setting and that the database is reachable and writable.`);
+    throw new StartupError(`Cannot open the database at ${config.databaseUrl ? 'the Postgres URL' : config.databasePath}: ${err instanceof Error ? err.message : String(err)}. Check the setting and that the database is reachable and writable.`);
   }
 
   const sent = createSentClient({ sandbox: config.sandbox, templates: { withLink: config.templateName, noLink: config.templateNoLinkName } });
-  try {
-    for (const warning of await sent.verify()) console.warn(`Warning: ${warning}`);
-  } catch (err) {
-    const explained = explainSentError(err);
-    if (explained?.kind === 'auth') throw new StartupError(`Cannot start: ${explained.message}`);
-    console.warn(`Warning: could not verify the Sent setup. ${explained?.message ?? String(err)}`);
+  if (!config.serverless) {
+    try {
+      for (const warning of await sent.verify()) console.warn(`Warning: ${warning}`);
+    } catch (err) {
+      const explained = explainSentError(err);
+      if (explained?.kind === 'auth') throw new StartupError(`Cannot start: ${explained.message}`);
+      console.warn(`Warning: could not verify the Sent setup. ${explained?.message ?? String(err)}`);
+    }
   }
   for (const warning of startupWarnings(config)) console.warn(`Warning: ${warning}`);
+
+  if (config.serverless) {
+    // A cold start must not delay the answer to a call, so it makes no extra call to Sent. Background work goes to waitUntil,
+    // and the periodic checks run from the cron route and after webhooks, because no timer survives between requests.
+    const app = createApp({ config, store, sent, background: await createServerlessBackground() });
+    return { config, store, app, api: tickAfterWebhooks(app.api, app), stop: () => undefined };
+  }
 
   const app = createApp({ config, store, sent });
   const timer = setInterval(() => void app.tick(), TICK_MS);

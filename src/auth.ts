@@ -1,4 +1,4 @@
-import { createHmac, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, scryptSync, timingSafeEqual } from 'node:crypto';
 import { clientAddress, isSecure, json } from './http';
 
 export const SESSION_COOKIE = 'admin_session';
@@ -11,6 +11,13 @@ export interface AdminAuth {
   isSignedIn(cookieHeader: string | null | undefined): boolean;
   login(req: Request, body: Record<string, unknown>): Response;
   logout(req: Request): Response;
+}
+
+/** True when the Authorization header is `Bearer <secret>`. It compares digests, so the time does not depend on how much of the secret matches. */
+export function matchesBearer(header: string | null | undefined, secret: string): boolean {
+  if (!secret || !header) return false;
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
 }
 
 function cookieFlags(req: Request, maxAge: number) {

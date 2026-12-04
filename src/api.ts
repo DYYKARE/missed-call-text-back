@@ -1,5 +1,5 @@
 import type { Calls } from './calls';
-import { createAdminAuth } from './auth';
+import { createAdminAuth, matchesBearer } from './auth';
 import type { Config } from './config';
 import { localDate } from './hours';
 import { HttpError, json, readBytes, readJson } from './http';
@@ -74,6 +74,8 @@ export interface ApiDeps {
   calls: Calls;
   texts: Texts;
   replies: Replies;
+  /** Runs the periodic checks once. The cron route calls it. */
+  tick?: () => Promise<void>;
   now?: () => Date;
 }
 
@@ -126,6 +128,17 @@ export function createApi(deps: ApiDeps): Api {
       console.error(`Webhook ${eventId} failed: ${explainSentError(err)?.message ?? (err instanceof Error ? err.message : err)}`);
       return json({ error: 'The event could not be processed. It can be delivered again.' }, 500);
     }
+  }
+
+  async function cronTick(req: Request): Promise<Response> {
+    if (!config.cronSecret) {
+      console.warn('A request to /api/cron/tick was refused because CRON_SECRET is not set.');
+      return json({ error: 'Unauthorized.' }, 401);
+    }
+    if (!matchesBearer(req.headers.get('authorization'), config.cronSecret)) return json({ error: 'Unauthorized.' }, 401);
+    const started = Date.now();
+    await deps.tick?.();
+    return json({ ok: true, tickedAt: now().toISOString(), durationMs: Date.now() - started });
   }
 
   async function summary(): Promise<Response> {
@@ -235,6 +248,7 @@ export function createApi(deps: ApiDeps): Api {
     if (path === '/healthz' && method === 'GET') return json({ ok: true });
     if (path === '/voice/callback' && method === 'POST') return voiceCallback(req);
     if (path === '/webhooks/sent' && method === 'POST') return webhook(req);
+    if (path === '/api/cron/tick' && method === 'GET') return cronTick(req);
     if (path === '/api/config' && method === 'GET') return json({ businessName: config.businessName, timezone: config.timezone, sandbox: config.sandbox });
 
     if (path === '/api/admin/session' && method === 'GET') return json({ required: auth.enabled, signedIn: auth.isSignedIn(req.headers.get('cookie')) });

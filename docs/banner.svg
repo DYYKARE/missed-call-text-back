@@ -1,62 +1,72 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="t d">
-<title id="t">Missed call text-back</title>
-<desc id="d">A missed call from +1 415 555 0142 triggers a text that says Sorry we missed your call. How can we help? The caller replies Can I book Thursday? and the reply appears as Needs a reply on the admin page.</desc>
+<title id="t">Missed call text back</title><desc id="d">A caller reaches no one, Sent reports the missed call, the app texts the caller within seconds, and a reply that needs a person appears on the admin page.</desc>
 <defs>
-<marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#266df0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
-<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="#dedcdc"/></pattern>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="#dedcdc"/></pattern>
+<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fdfcfc" stop-opacity="1"/><stop offset="0.7" stop-color="#fdfcfc" stop-opacity="0.92"/><stop offset="1" stop-color="#fdfcfc" stop-opacity="0"/></linearGradient>
+<filter id="lift" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#266df0" flood-opacity="0.16"/></filter>
 <style>
-text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #130f0c; font-size: 16px; }
-.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; }
-.big { font-size: 20px; font-weight: 600; }
-.bold { font-weight: 600; }
-.muted { fill: #6b6560; font-size: 14px; }
-.white { fill: #fff; font-weight: 600; font-size: 14px; }
-.card { fill: #fff; stroke: #dedcdc; stroke-width: 1.5; }
-.arrow { fill: none; stroke: #266df0; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 2 8; }
-.arrow.solid { stroke-dasharray: none; }
+text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #130f0c; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.tag { font-size: 13px; letter-spacing: 1.6px; }
+.h { font-size: 58px; font-weight: 400; letter-spacing: -1.8px; }
+.h2 { fill: #6b6560; }
+.sub { font-size: 20px; fill: #4a4540; }
+.card { fill: #fff; stroke: #dedcdc; }
+.pill { fill: #fff; stroke: #dedcdc; }
+.wire { fill: none; stroke: #266df0; stroke-width: 1.6; }
+.cap { font-size: 12.5px; fill: #6b6560; }
+.pt { font-size: 12.5px; }
 </style></defs>
 <rect width="1280" height="400" fill="#fdfcfc"/>
-<rect x="0" y="0" width="1280" height="400" fill="url(#grid)" opacity="0.5"/>
+<rect width="1280" height="400" fill="url(#dots)"/>
+<rect width="640" height="400" fill="url(#fade)"/>
+<rect x="0.5" y="0.5" width="1279" height="399" fill="none" stroke="#ebe9e9"/>
 
-<!-- Missed call on a phone -->
-<rect x="70" y="60" width="200" height="290" rx="26" fill="#fff" stroke="#130f0c" stroke-width="3"/>
-<rect x="150" y="74" width="40" height="6" rx="3" fill="#130f0c"/>
-<circle cx="170" cy="150" r="30" fill="#fdecec" stroke="#d93a3a" stroke-width="2"/>
-<path d="M158 160 q-4 -14 4 -20 q4 -2 7 2 l3 5 q1 3 -2 5 q3 5 8 8 q2 -3 5 -2 l5 3 q4 3 2 7 q-6 8 -20 -1 q-9 -2 -12 -7z" fill="none" stroke="#d93a3a" stroke-width="2.2" stroke-linejoin="round"/>
-<path d="M180 132 l16 -16 M196 132 l-16 -16" stroke="#d93a3a" stroke-width="2.4" stroke-linecap="round"/>
-<text x="170" y="222" text-anchor="middle" class="big">Missed call</text>
-<text x="170" y="252" text-anchor="middle" class="mono">+1 415 555 0142</text>
-<text x="170" y="290" text-anchor="middle" class="muted">Nobody picked up</text>
-<circle cx="262" cy="68" r="17" fill="#d93a3a"/>
-<text x="262" y="74" text-anchor="middle" class="white">1</text>
+<rect x="80" y="64" width="252" height="30" rx="15" class="pill"/>
+<circle cx="99" cy="79" r="4" fill="#266df0"/>
+<text x="112" y="84" class="tag mono">BUILT ON THE SENT API</text>
+<text x="80" y="170" class="h">Missed a call?</text>
+<text x="80" y="236" class="h h2">Text them back.</text>
+<text x="80" y="284" class="sub">When nobody picks up, the caller gets a</text>
+<text x="80" y="312" class="sub">text in seconds. A person answers replies.</text>
 
-<!-- Arrow to the text -->
-<path class="arrow" d="M290 160 H388" marker-end="url(#head)"/>
-<text x="338" y="190" text-anchor="middle" class="muted">within seconds</text>
+<rect x="80" y="338" width="118" height="30" rx="15" class="pill"/>
+<text x="139" y="358" text-anchor="middle" class="mono pt">1,634 tests</text>
+<rect x="208" y="338" width="170" height="30" rx="15" class="pill"/>
+<text x="293" y="358" text-anchor="middle" class="mono pt">SQLite or Postgres</text>
 
-<!-- Text bubble -->
-<path d="M410 70 h330 a22 22 0 0 1 22 22 v88 a22 22 0 0 1 -22 22 h-290 l-40 28 v-28 a22 22 0 0 1 -22 -22 v-88 a22 22 0 0 1 22 -22z" fill="#266df0"/>
-<text x="436" y="125" style="fill:#fff;font-size:21px;font-weight:600">Sorry we missed your call.</text>
-<text x="436" y="158" style="fill:#fff;font-size:21px;font-weight:600">How can we help?</text>
-<rect x="410" y="232" width="116" height="32" rx="16" fill="#fff" stroke="#266df0" stroke-width="1.5"/>
-<text x="468" y="253" text-anchor="middle" style="fill:#266df0;font-weight:600;font-size:15px">Text sent</text>
+<rect x="570" y="150" width="190" height="80" rx="14" class="card"/>
+<circle cx="600" cy="190" r="17" fill="#d93d3d"/>
+<path d="M811 174 q0 -4 4 -4 l3 0 l2 6 l-3 3 q3 6 9 9 l3 -3 l6 2 l0 3 q0 4 -4 4 q-20 -1 -20 -20 z" fill="#fff" transform="translate(-93.6 33.6) scale(0.85)"/>
+<circle cx="613" cy="177" r="8" fill="#fff" stroke="#d93d3d" stroke-width="1.4"/>
+<path d="M610 174 l6 6 m0 -6 l-6 6" stroke="#d93d3d" stroke-width="1.6" stroke-linecap="round"/>
+<text x="628" y="188" style="font-size:15px;font-weight:600">Missed call</text>
+<text x="628" y="208" class="mono cap">+1 415 555 0142</text>
 
-<!-- Reply bubble -->
-<path d="M482 292 h200 a20 20 0 0 1 20 20 v14 a20 20 0 0 1 -20 20 h-200 a20 20 0 0 1 -20 -20 v-14 a20 20 0 0 1 20 -20z" fill="#fff" stroke="#130f0c" stroke-width="2"/>
-<text x="482" y="326" class="bold">Can I book Thursday?</text>
+<path d="M760 190 H880" class="wire"/>
+<rect x="768" y="179" width="94" height="22" rx="11" class="pill"/>
+<text x="815" y="194.5" text-anchor="middle" class="mono pt">no answer</text>
 
-<!-- Arrow to the admin page -->
-<path class="arrow" d="M714 318 H858" marker-end="url(#head)"/>
-<text x="786" y="346" text-anchor="middle" class="muted">reply</text>
+<rect x="880" y="154" width="72" height="72" rx="16" class="card" stroke="#266df0" filter="url(#lift)"/>
+<text x="916" y="198" text-anchor="middle" style="font-size:21px;font-weight:700;letter-spacing:-0.5px">Sent</text>
 
-<!-- Admin card -->
-<rect x="880" y="130" width="330" height="230" rx="16" class="card"/>
-<rect x="880" y="130" width="330" height="48" rx="16" fill="#130f0c"/>
-<rect x="880" y="160" width="330" height="18" fill="#130f0c"/>
-<text x="904" y="161" style="fill:#fff;font-weight:600">Admin page</text>
-<rect x="904" y="200" width="150" height="34" rx="17" fill="#fff3d6" stroke="#d99a00" stroke-width="1.5"/>
-<text x="979" y="222" text-anchor="middle" style="font-weight:600;font-size:15px">Needs a reply</text>
-<text x="904" y="272" class="mono">+1 415 555 0142</text>
-<text x="904" y="302" class="bold">Can I book Thursday?</text>
-<text x="904" y="334" class="muted">A person answers from here</text>
+<path d="M952 190 H1040" class="wire"/>
+<rect x="958" y="179" width="76" height="22" rx="11" class="pill"/>
+<text x="996" y="194.5" text-anchor="middle" class="mono pt">text back</text>
+
+<rect x="1040" y="122" width="196" height="136" rx="16" class="card" stroke="#266df0" stroke-width="1.6" filter="url(#lift)"/>
+<circle cx="1066" cy="150" r="5" fill="#3ddc84"/>
+<text x="1080" y="155" style="font-size:16px;font-weight:600">Text sent</text>
+<rect x="1058" y="172" width="160" height="66" rx="14" fill="#266df0"/>
+<text x="1072" y="196" style="font-size:14px;fill:#fff">Sorry we missed your</text>
+<text x="1072" y="216" style="font-size:14px;fill:#fff">call. How can we help?</text>
+
+<path d="M1138 258 V296" class="wire"/>
+<rect x="1108" y="266" width="60" height="22" rx="11" class="pill"/>
+<text x="1138" y="281.5" text-anchor="middle" class="mono pt">reply</text>
+
+<rect x="1040" y="296" width="196" height="76" rx="16" class="card"/>
+<text x="1058" y="322" style="font-size:15px;font-weight:600">Can I book Thursday?</text>
+<rect x="1058" y="334" width="118" height="24" rx="12" fill="#fff4d6" stroke="#e0a82e"/>
+<text x="1117" y="350.5" text-anchor="middle" class="mono pt">needs a reply</text>
 </svg>

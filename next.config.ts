@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  output: 'standalone',
+  // The Docker image runs the standalone server. Vercel builds its own output, and the standalone setting has broken Vercel builds on Next 16.3.
+  ...(process.env.VERCEL ? {} : { output: 'standalone' as const }),
   turbopack: { root: process.cwd() },
   serverExternalPackages: ['pg'],
   poweredByHeader: false,

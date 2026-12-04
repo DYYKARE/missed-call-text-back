@@ -35,7 +35,7 @@ export function createApp(deps: { config: Config; store: Store; sent: Sent; now?
   };
 
   const app: App = {
-    api: createApi({ config, store, sent, calls, texts, replies, ...clock }),
+    api: createApi({ config, store, sent, calls, texts, replies, tick: () => app.tick(), ...clock }),
     calls,
     texts,
     replies,

@@ -27,6 +27,10 @@
 
 When `ADMIN_PASSWORD` is set, every admin API sits behind a signed `HttpOnly`, `SameSite=Lax` cookie that is valid for 12 hours and `Secure` on HTTPS. Five wrong passwords in five minutes from one address are refused, and the address comes from `TRUST_PROXY` rather than from a header that a client can set. Without a password the page is open and the app warns at startup.
 
+## The cron route
+
+`GET /api/cron/tick` runs the periodic checks, so it is not public. It accepts only `Authorization: Bearer <CRON_SECRET>`. The app hashes both values and compares the digests in constant time, answers `401` with the same body for a missing, wrong or unconfigured secret, and runs nothing in those cases. The secret is never in the address, never logged and never shown on the readiness card. On Vercel the app refuses to start without it, and a value shorter than 16 characters or with a space is refused, because Vercel sends it in an HTTP header.
+
 ## Secrets
 
 Keys and secrets come from environment variables. The setup commands write `.env` with mode 0600. `npm run setup:number` saves the callback secret to `.env` and does not print it, because Sent shows it only once. `.env` is in `.gitignore`. Rotate a leaked key in the Sent dashboard first and then update the environment.

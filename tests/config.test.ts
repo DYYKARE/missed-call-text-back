@@ -477,3 +477,98 @@ describe('startupWarnings', () => {
     assert.match(found[3] as string, /^ADMIN_PASSWORD/);
   });
 });
+
+describe('serverless settings', () => {
+  const POSTGRES = 'postgres://tester@localhost/calls';
+  const SECRET = 'Zk3pQ9vLm2XcT7bRw5HnY8dA';
+  const vercel = (overrides: Record<string, string | undefined> = {}) => ({ VERCEL: '1', DATABASE_URL: POSTGRES, CRON_SECRET: SECRET, ...overrides });
+
+  test('a Vercel setup with Postgres and a cron secret loads and is marked serverless', () => {
+    assert.deepEqual(problems(vercel()), []);
+    const config = load(vercel());
+    assert.equal(config.serverless, true);
+    assert.equal(config.cronSecret, SECRET);
+    assert.equal(config.databaseUrl, POSTGRES);
+  });
+
+  test('outside Vercel the app is always on and needs neither Postgres nor a cron secret', () => {
+    const config = load();
+    assert.equal(config.serverless, false);
+    assert.equal(config.cronSecret, '');
+    assert.deepEqual(problems({}), []);
+  });
+
+  test('on Vercel a missing database is one plain problem that says where to add it', () => {
+    const found = problems(vercel({ DATABASE_URL: undefined }));
+    assert.equal(found.length, 1);
+    assert.match(found[0] as string, /^No Postgres database is set\. Vercel keeps no files between requests/);
+    assert.match(found[0] as string, /Storage tab/);
+    assert.match(found[0] as string, /POSTGRES_URL/);
+  });
+
+  test('on Vercel a SQLite path is not enough', () => {
+    assert.match(only(vercel({ DATABASE_URL: undefined, DATABASE_PATH: '/tmp/calls.db' })), /^No Postgres database is set/);
+  });
+
+  test('POSTGRES_URL fills in for DATABASE_URL on Vercel', () => {
+    const config = load(vercel({ DATABASE_URL: undefined, POSTGRES_URL: 'postgres://tester@localhost/pooled' }));
+    assert.equal(config.databaseUrl, 'postgres://tester@localhost/pooled');
+  });
+
+  test('POSTGRES_URL_NON_POOLING is the last fallback', () => {
+    const only_non_pooling = load(vercel({ DATABASE_URL: undefined, POSTGRES_URL_NON_POOLING: 'postgres://tester@localhost/direct' }));
+    assert.equal(only_non_pooling.databaseUrl, 'postgres://tester@localhost/direct');
+    const both = load(vercel({ DATABASE_URL: undefined, POSTGRES_URL: 'postgres://tester@localhost/pooled', POSTGRES_URL_NON_POOLING: 'postgres://tester@localhost/direct' }));
+    assert.equal(both.databaseUrl, 'postgres://tester@localhost/pooled');
+    const all = load(vercel({ POSTGRES_URL: 'postgres://tester@localhost/pooled', POSTGRES_URL_NON_POOLING: 'postgres://tester@localhost/direct' }));
+    assert.equal(all.databaseUrl, POSTGRES);
+  });
+
+  test('the fallback works outside Vercel too', () => {
+    assert.equal(load({ POSTGRES_URL_NON_POOLING: 'postgres://tester@localhost/direct' }).databaseUrl, 'postgres://tester@localhost/direct');
+  });
+
+  test('a database URL that is not Postgres names the variable that holds it', () => {
+    assert.equal(only({ POSTGRES_URL: 'mysql://tester@localhost/calls' }), 'POSTGRES_URL must be a Postgres connection string that starts with postgres:// or postgresql://');
+    assert.equal(only({ POSTGRES_URL_NON_POOLING: 'https://example.org' }), 'POSTGRES_URL_NON_POOLING must be a Postgres connection string that starts with postgres:// or postgresql://');
+  });
+
+  test('on Vercel a missing cron secret is a problem that says what the secret does', () => {
+    const found = problems(vercel({ CRON_SECRET: undefined }));
+    assert.equal(found.length, 1);
+    assert.match(found[0] as string, /^CRON_SECRET is not set\./);
+    assert.match(found[0] as string, /\/api\/cron\/tick/);
+  });
+
+  test('a blank cron secret counts as missing on Vercel', () => {
+    assert.match(only(vercel({ CRON_SECRET: '' })), /^CRON_SECRET is not set/);
+  });
+
+  test('every Vercel problem is listed together', () => {
+    assert.equal(problems({ VERCEL: '1' }).length, 2);
+  });
+
+  test('a cron secret that is too short is refused wherever it is set', () => {
+    const message = /^CRON_SECRET must be at least 16 characters long/;
+    assert.match(only(vercel({ CRON_SECRET: 'short' })), message);
+    assert.match(only({ CRON_SECRET: 'short' }), message);
+  });
+
+  test('a cron secret with a space or a line break is refused, because Vercel sends it in a header', () => {
+    assert.match(only(vercel({ CRON_SECRET: `${SECRET} ` })), /^CRON_SECRET must be/);
+    assert.match(only(vercel({ CRON_SECRET: ` ${SECRET}` })), /^CRON_SECRET must be/);
+    assert.match(only(vercel({ CRON_SECRET: `${SECRET}\n` })), /^CRON_SECRET must be/);
+    assert.match(only(vercel({ CRON_SECRET: 'abcdefgh ijklmnopqrst' })), /^CRON_SECRET must be/);
+  });
+
+  test('a cron secret with symbols is accepted', () => {
+    assert.deepEqual(problems(vercel({ CRON_SECRET: 'a1!b2@c3#d4$e5%f6^' })), []);
+  });
+
+  test('PUBLIC_URL, the admin password and the Sent key are read as before on Vercel', () => {
+    const config = load(vercel({ PUBLIC_URL: 'https://calls.maple-street-dental.example/', ADMIN_PASSWORD: 'a long enough password' }));
+    assert.equal(config.publicUrl, 'https://calls.maple-street-dental.example');
+    assert.equal(config.adminPassword, 'a long enough password');
+    assert.match(only(vercel({ SENT_DM_API_KEY: undefined })), /^SENT_DM_API_KEY is not set/);
+  });
+});

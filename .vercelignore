@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+data
+docs
+tests
+scripts
+Dockerfile
+docker-entrypoint.sh
+render.yaml
+*.md
