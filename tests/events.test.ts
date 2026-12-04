@@ -359,6 +359,58 @@ describe('duplicates and event order', () => {
     assert.equal(h.sent.sends.length, 1);
   });
 
+  test('v1 events from one subscription are all processed when their event ids differ', async () => {
+    const h = await createHarness();
+    const first = await ring(h, caller(CALLER));
+    const second = await ring(h, caller(OTHER_CALLER));
+    const a = await h.callEvent('call.failed', first, { reason: 'no_answer' }, { id: 'sub-1', eventId: 'ev-1', prefix: 'x-webhook' });
+    const b = await h.callEvent('call.failed', second, { reason: 'no_answer' }, { id: 'sub-1', eventId: 'ev-2', prefix: 'x-webhook' });
+    await h.settle();
+    assert.equal(a.body.duplicate, undefined);
+    assert.equal(b.status, 200);
+    assert.equal(b.body.duplicate, undefined);
+    assert.equal(h.sent.sends.length, 2);
+  });
+
+  test('a v1 event id delivered twice is processed once', async () => {
+    const h = await createHarness();
+    const callId = await ring(h);
+    const first = await h.callEvent('call.failed', callId, { reason: 'no_answer' }, { id: 'sub-1', eventId: 'ev-same', prefix: 'x-webhook' });
+    const second = await h.callEvent('call.failed', callId, { reason: 'no_answer' }, { id: 'sub-1', eventId: 'ev-same', prefix: 'x-webhook' });
+    await h.settle();
+    assert.equal(first.body.duplicate, undefined);
+    assert.equal(second.body.duplicate, true);
+    assert.equal(h.sent.sends.length, 1);
+  });
+
+  test('a v1 webhook without an x-webhook-event-id is refused', async () => {
+    const h = await createHarness();
+    const callId = await ring(h);
+    const res = await h.callEvent('call.failed', callId, { reason: 'no_answer' }, { id: 'sub-1', prefix: 'x-webhook', omit: ['event-id'] });
+    await h.settle();
+    assert.equal(res.status, 401);
+    assert.equal(h.sent.sends.length, 0);
+  });
+
+  test('a v1 signature made over the event id instead of the subscription id is refused', async () => {
+    const h = await createHarness();
+    const callId = await ring(h);
+    const res = await h.callEvent('call.failed', callId, { reason: 'no_answer' }, { id: 'ev-9', eventId: 'ev-9', prefix: 'x-webhook', headers: { 'x-webhook-id': 'sub-1' } });
+    assert.equal(res.status, 401);
+  });
+
+  test('v2 webhooks dedupe on webhook-id and ignore a stray x-webhook-event-id', async () => {
+    const h = await createHarness();
+    const first = await ring(h, caller(CALLER));
+    const second = await ring(h, caller(OTHER_CALLER));
+    const a = await h.callEvent('call.failed', first, { reason: 'no_answer' }, { id: 'evt-a', headers: { 'x-webhook-event-id': 'same' } });
+    const b = await h.callEvent('call.failed', second, { reason: 'no_answer' }, { id: 'evt-b', headers: { 'x-webhook-event-id': 'same' } });
+    await h.settle();
+    assert.equal(a.body.duplicate, undefined);
+    assert.equal(b.body.duplicate, undefined);
+    assert.equal(h.sent.sends.length, 2);
+  });
+
   test('the same call.failed under different webhook ids sends one text', async () => {
     const h = await createHarness();
     const callId = await ring(h);

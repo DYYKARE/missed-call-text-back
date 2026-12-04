@@ -209,6 +209,10 @@ export interface SignOptions {
   omit?: string[];
   retry?: boolean;
   prefix?: 'webhook' | 'x-webhook';
+  /** v1 only: the unique `x-webhook-event-id` of a webhook. Defaults to a fresh id for every request. */
+  eventId?: string;
+  /** Extra headers, added after the signed ones. */
+  headers?: Record<string, string>;
 }
 
 export interface Harness {
@@ -268,10 +272,11 @@ export async function createHarness(env: Record<string, string> = {}, options: {
       [`${prefix}-id`]: id,
       [`${prefix}-timestamp`]: String(timestamp),
       [`${prefix}-signature`]: options.signature ?? sign(options.key ?? key, id, timestamp, raw),
+      ...(prefix === 'x-webhook' && path === '/webhooks/sent' && { 'x-webhook-event-id': options.eventId ?? `ev-${++eventCounter}` }),
       ...(options.retry && { 'x-sent-retry': '1' }),
     };
     for (const name of options.omit ?? []) delete headers[`${prefix}-${name}`];
-    return call('POST', path, raw, headers);
+    return call('POST', path, raw, { ...headers, ...options.headers });
   };
 
   const newCallId = () => `call_9f2ab000-0000-4000-8000-${String(++callCounter).padStart(12, '0')}`;

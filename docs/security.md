@@ -9,6 +9,7 @@
 - When a secret is not configured the route answers 503 and does nothing, so an unsigned request is never trusted.
 - The callback body is limited to 32 KB and the webhook body to 100 KB, and an oversized body is refused while it is read.
 - Webhook event ids are stored and a repeated id is processed once. A failure while processing releases the id and answers 500, so Sent delivers the event again.
+- Sent signs with one of two header sets, and the app uses one set and never mixes them. With the v2 set, `webhook-id` is signed and is also the event id. With the v1 set, `x-webhook-id` is the constant subscription id that is signed, and `x-webhook-event-id` is the unique id used to deduplicate. A v1 webhook without `x-webhook-event-id` is refused with 401.
 
 ## Callers are untrusted
 

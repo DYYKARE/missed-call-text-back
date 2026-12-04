@@ -239,6 +239,18 @@ describe('template report and verify', () => {
     assert.deepEqual(report[0], { purpose: 'Text with a booking link', preferred: 'new_template', preferredStatus: 'PENDING', using: 'old_template' });
   });
 
+  test('when no template is approved the report names the last one, like send does', async () => {
+    standIn.state.templates = [
+      { id: 'a', name: 'new_template', status: 'PENDING' },
+      { id: 'b', name: 'old_template', status: 'PENDING' },
+    ];
+    const client = newClient({ templates: { withLink: 'new_template,old_template', noLink: NO_LINK } });
+    const report = await client.templateReport();
+    assert.equal(report[0]?.using, 'old_template');
+    await client.send(sendRequest({ template: { name: 'new_template,old_template', parameters: {} } }) as never);
+    assert.equal(standIn.last('POST /v3/messages').body.template.name, 'old_template');
+  });
+
   test('a template that is not on the account is reported as missing', async () => {
     standIn.state.templates = [];
     const report = await newClient().templateReport();

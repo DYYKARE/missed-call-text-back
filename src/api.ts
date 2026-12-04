@@ -16,7 +16,17 @@ const MAX_QUESTION_BYTES = 32_000;
 const READINESS_TTL_MS = 30_000;
 const LIST_LIMIT = 500;
 
-const header = (req: Request, name: string) => req.headers.get(`webhook-${name}`) ?? req.headers.get(`x-webhook-${name}`) ?? '';
+// Sent signs with the v2 `webhook-*` headers or the v1 `x-webhook-*` headers, and the two sets are never mixed.
+// v2: `webhook-id` is the signed id and the unique event id. v1: `x-webhook-id` is the constant subscription id
+// that is signed, and `x-webhook-event-id` is the unique event id used to deduplicate.
+function webhookHeaders(req: Request) {
+  const get = (name: string) => req.headers.get(name) ?? '';
+  if (req.headers.has('webhook-id')) {
+    const id = get('webhook-id');
+    return { signedId: id, eventId: id, timestamp: get('webhook-timestamp'), signature: get('webhook-signature') };
+  }
+  return { signedId: get('x-webhook-id'), eventId: get('x-webhook-event-id'), timestamp: get('x-webhook-timestamp'), signature: get('x-webhook-signature') };
+}
 
 const decodeId = (value: string) => {
   try {
@@ -90,7 +100,8 @@ export function createApi(deps: ApiDeps): Api {
   async function voiceCallback(req: Request): Promise<Response> {
     if (!config.callbackSecret) return json({ error: 'SENT_VOICE_CALLBACK_SECRET is not configured, so questions cannot be verified.' }, 503);
     const raw = await readBytes(req, MAX_QUESTION_BYTES);
-    if (!verifyWebhook(raw, { id: header(req, 'id'), timestamp: header(req, 'timestamp'), signature: header(req, 'signature') }, config.callbackSecret)) {
+    const { signedId, timestamp, signature } = webhookHeaders(req);
+    if (!verifyWebhook(raw, { id: signedId, timestamp, signature }, config.callbackSecret)) {
       return json({ error: 'Invalid signature' }, 401);
     }
     const parsed = parseQuestion(raw.toString('utf8'), config.defaultCountryCode);
@@ -102,8 +113,8 @@ export function createApi(deps: ApiDeps): Api {
   async function webhook(req: Request): Promise<Response> {
     if (!config.webhookSecret) return json({ error: 'SENT_DM_WEBHOOK_SECRET is not configured, so webhooks cannot be verified.' }, 503);
     const raw = await readBytes(req);
-    const eventId = header(req, 'id');
-    if (!verifyWebhook(raw, { id: eventId, timestamp: header(req, 'timestamp'), signature: header(req, 'signature') }, config.webhookSecret)) {
+    const { signedId, eventId, timestamp, signature } = webhookHeaders(req);
+    if (!verifyWebhook(raw, { id: signedId, timestamp, signature }, config.webhookSecret) || !eventId) {
       return json({ error: 'Invalid webhook signature' }, 401);
     }
 

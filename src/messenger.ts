@@ -277,7 +277,7 @@ export function createSentClient(options: SentOptions): Sent {
         const candidates = names(list);
         const [preferred] = candidates;
         if (!preferred) return [];
-        return [{ purpose, preferred, preferredStatus: known.get(preferred) ?? 'MISSING', using: candidates.find((n) => known.get(n) === 'APPROVED') ?? preferred }];
+        return [{ purpose, preferred, preferredStatus: known.get(preferred) ?? 'MISSING', using: candidates.find((n) => known.get(n) === 'APPROVED') ?? (candidates.at(-1) as string) }];
       });
     },
 

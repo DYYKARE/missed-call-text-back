@@ -225,7 +225,7 @@ async function simulate(ctx: CliContext, args: string[]): Promise<number> {
     const timestamp = Math.floor(Date.now() / 1000);
     const response = await post(`${base}${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-webhook-id': id, 'x-webhook-timestamp': String(timestamp), 'x-webhook-signature': signBody(secret, id, timestamp, raw) },
+      headers: { 'content-type': 'application/json', 'webhook-id': id, 'webhook-timestamp': String(timestamp), 'webhook-signature': signBody(secret, id, timestamp, raw) },
       body: raw,
     });
     return { status: response.status, body: await response.json().catch(() => ({})) };

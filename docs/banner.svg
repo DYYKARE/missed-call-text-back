@@ -67,7 +67,7 @@ text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; fil
 <text x="80" y="274" class="sub">When nobody picks up, the caller gets a</text>
 <text x="80" y="302" class="sub">text in seconds. A person answers replies.</text>
 <rect x="80" y="324" width="118" height="30" rx="15" class="pill"/>
-<text x="139" y="343.5" text-anchor="middle" class="mono pt">1,634 tests</text>
+<text x="139" y="343.5" text-anchor="middle" class="mono pt">1,640 tests</text>
 <rect x="208" y="324" width="170" height="30" rx="15" class="pill"/>
 <text x="293" y="343.5" text-anchor="middle" class="mono pt">SQLite or Postgres</text>
 
