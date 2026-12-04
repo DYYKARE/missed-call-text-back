@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="t d">
+<title id="t">Missed call text-back</title>
+<desc id="d">A missed call from +1 415 555 0142 triggers a text that says Sorry we missed your call. How can we help? The caller replies Can I book Thursday? and the reply appears as Needs a reply on the admin page.</desc>
+<defs>
+<marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#266df0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.7" fill="#dedcdc"/></pattern>
+<style>
+text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #130f0c; font-size: 16px; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; }
+.big { font-size: 20px; font-weight: 600; }
+.bold { font-weight: 600; }
+.muted { fill: #6b6560; font-size: 14px; }
+.white { fill: #fff; font-weight: 600; font-size: 14px; }
+.card { fill: #fff; stroke: #dedcdc; stroke-width: 1.5; }
+.arrow { fill: none; stroke: #266df0; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 2 8; }
+.arrow.solid { stroke-dasharray: none; }
+</style></defs>
+<rect width="1280" height="400" fill="#fdfcfc"/>
+<rect x="0" y="0" width="1280" height="400" fill="url(#grid)" opacity="0.5"/>
+
+<!-- Missed call on a phone -->
+<rect x="70" y="60" width="200" height="290" rx="26" fill="#fff" stroke="#130f0c" stroke-width="3"/>
+<rect x="150" y="74" width="40" height="6" rx="3" fill="#130f0c"/>
+<circle cx="170" cy="150" r="30" fill="#fdecec" stroke="#d93a3a" stroke-width="2"/>
+<path d="M158 160 q-4 -14 4 -20 q4 -2 7 2 l3 5 q1 3 -2 5 q3 5 8 8 q2 -3 5 -2 l5 3 q4 3 2 7 q-6 8 -20 -1 q-9 -2 -12 -7z" fill="none" stroke="#d93a3a" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M180 132 l16 -16 M196 132 l-16 -16" stroke="#d93a3a" stroke-width="2.4" stroke-linecap="round"/>
+<text x="170" y="222" text-anchor="middle" class="big">Missed call</text>
+<text x="170" y="252" text-anchor="middle" class="mono">+1 415 555 0142</text>
+<text x="170" y="290" text-anchor="middle" class="muted">Nobody picked up</text>
+<circle cx="262" cy="68" r="17" fill="#d93a3a"/>
+<text x="262" y="74" text-anchor="middle" class="white">1</text>
+
+<!-- Arrow to the text -->
+<path class="arrow" d="M290 160 H388" marker-end="url(#head)"/>
+<text x="338" y="190" text-anchor="middle" class="muted">within seconds</text>
+
+<!-- Text bubble -->
+<path d="M410 70 h330 a22 22 0 0 1 22 22 v88 a22 22 0 0 1 -22 22 h-290 l-40 28 v-28 a22 22 0 0 1 -22 -22 v-88 a22 22 0 0 1 22 -22z" fill="#266df0"/>
+<text x="436" y="125" style="fill:#fff;font-size:21px;font-weight:600">Sorry we missed your call.</text>
+<text x="436" y="158" style="fill:#fff;font-size:21px;font-weight:600">How can we help?</text>
+<rect x="410" y="232" width="116" height="32" rx="16" fill="#fff" stroke="#266df0" stroke-width="1.5"/>
+<text x="468" y="253" text-anchor="middle" style="fill:#266df0;font-weight:600;font-size:15px">Text sent</text>
+
+<!-- Reply bubble -->
+<path d="M482 292 h200 a20 20 0 0 1 20 20 v14 a20 20 0 0 1 -20 20 h-200 a20 20 0 0 1 -20 -20 v-14 a20 20 0 0 1 20 -20z" fill="#fff" stroke="#130f0c" stroke-width="2"/>
+<text x="482" y="326" class="bold">Can I book Thursday?</text>
+
+<!-- Arrow to the admin page -->
+<path class="arrow" d="M714 318 H858" marker-end="url(#head)"/>
+<text x="786" y="346" text-anchor="middle" class="muted">reply</text>
+
+<!-- Admin card -->
+<rect x="880" y="130" width="330" height="230" rx="16" class="card"/>
+<rect x="880" y="130" width="330" height="48" rx="16" fill="#130f0c"/>
+<rect x="880" y="160" width="330" height="18" fill="#130f0c"/>
+<text x="904" y="161" style="fill:#fff;font-weight:600">Admin page</text>
+<rect x="904" y="200" width="150" height="34" rx="17" fill="#fff3d6" stroke="#d99a00" stroke-width="1.5"/>
+<text x="979" y="222" text-anchor="middle" style="font-weight:600;font-size:15px">Needs a reply</text>
+<text x="904" y="272" class="mono">+1 415 555 0142</text>
+<text x="904" y="302" class="bold">Can I book Thursday?</text>
+<text x="904" y="334" class="muted">A person answers from here</text>
+</svg>

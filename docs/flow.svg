@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 551" width="1100" height="551" role="img" aria-labelledby="t">
+  <title id="t">What happens from a missed call to a reply</title>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#130f0c"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#266df0"/></marker>
+  </defs>
+  <rect width="1100" height="551" fill="#fdfcfc"/>
+  <g stroke="#dedcdc" stroke-width="1">
+    <line x1="100" y1="70" x2="100" y2="541"/>
+    <line x1="400" y1="70" x2="400" y2="541"/>
+    <line x1="700" y1="70" x2="700" y2="541"/>
+    <line x1="1000" y1="70" x2="1000" y2="541"/>
+  </g>
+  <g fill="#ffffff" stroke="#dedcdc" stroke-width="1">
+    <rect x="20.5" y="22.5" width="160" height="48" rx="10"/>
+    <rect x="320.5" y="22.5" width="160" height="48" rx="10"/>
+    <rect x="620.5" y="22.5" width="160" height="48" rx="10"/>
+    <rect x="920.5" y="22.5" width="160" height="48" rx="10"/>
+  </g>
+  <g font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#6b6560" text-anchor="middle">
+    <text x="100" y="51">FRONT DESK</text>
+    <text x="400" y="51">CALLER</text>
+    <text x="700" y="51">SENT</text>
+    <text x="1000" y="51">THIS APP</text>
+  </g>
+  <line x1="416" y1="115" x2="696" y2="115" stroke="#130f0c" stroke-width="1.5" marker-end="url(#ah)"/>
+  <circle cx="416" cy="115" r="10" fill="#130f0c"/>
+  <text x="416" y="119" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">1</text>
+  <text x="434" y="106" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="start">Dials the business number</text>
+  <line x1="716" y1="159" x2="996" y2="159" stroke="#130f0c" stroke-width="1.5" marker-end="url(#ah)"/>
+  <circle cx="716" cy="159" r="10" fill="#130f0c"/>
+  <text x="716" y="163" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">2</text>
+  <text x="734" y="150" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="start">POST /voice/callback call.request</text>
+  <line x1="984" y1="203" x2="704" y2="203" stroke="#130f0c" stroke-width="1.5" marker-end="url(#ah)"/>
+  <circle cx="984" cy="203" r="10" fill="#130f0c"/>
+  <text x="984" y="207" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">3</text>
+  <text x="966" y="194" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="end">Answer: connectToNumber, 20 seconds</text>
+  <line x1="684" y1="247" x2="104" y2="247" stroke="#130f0c" stroke-width="1.5" marker-end="url(#ah)"/>
+  <circle cx="684" cy="247" r="10" fill="#130f0c"/>
+  <text x="684" y="251" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">4</text>
+  <text x="666" y="238" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="end">Rings the front desk phone, nobody picks up</text>
+  <line x1="716" y1="291" x2="996" y2="291" stroke="#266df0" stroke-width="1.5" marker-end="url(#ab)"/>
+  <circle cx="716" cy="291" r="10" fill="#266df0"/>
+  <text x="716" y="295" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">5</text>
+  <text x="734" y="282" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="start">Webhook call.failed with reason no_answer</text>
+  <line x1="984" y1="335" x2="704" y2="335" stroke="#130f0c" stroke-width="1.5" marker-end="url(#ah)"/>
+  <circle cx="984" cy="335" r="10" fill="#130f0c"/>
+  <text x="984" y="339" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">6</text>
+  <text x="966" y="326" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="end">messages.send, one text per caller and window</text>
+  <line x1="684" y1="379" x2="404" y2="379" stroke="#130f0c" stroke-width="1.5" marker-end="url(#ah)"/>
+  <circle cx="684" cy="379" r="10" fill="#130f0c"/>
+  <text x="684" y="383" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">7</text>
+  <text x="666" y="370" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="end">Text with the business name and a way to reply</text>
+  <line x1="416" y1="423" x2="696" y2="423" stroke="#266df0" stroke-width="1.5" marker-end="url(#ab)"/>
+  <circle cx="416" cy="423" r="10" fill="#266df0"/>
+  <text x="416" y="427" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">8</text>
+  <text x="434" y="414" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="start">Reply by text</text>
+  <line x1="716" y1="467" x2="996" y2="467" stroke="#130f0c" stroke-width="1.5" marker-end="url(#ah)"/>
+  <circle cx="716" cy="467" r="10" fill="#130f0c"/>
+  <text x="716" y="471" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#fdfcfc" text-anchor="middle">9</text>
+  <text x="734" y="458" font-family="Inter,system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" fill="#130f0c" text-anchor="start">Webhook message.received, item in Needs reply</text>
+</svg>
