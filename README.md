@@ -86,12 +86,12 @@ flowchart LR
 
 ![Sequence of one missed call](docs/flow.svg)
 
-1. **The caller dials.** They call your Sent number. Sent sends a signed question, `call.request`, to `/voice/callback`.
-2. **The app answers.** It checks the signature and saves the call. It replies within 2.5 seconds. In business hours it rings `FORWARD_TO`. After hours it plays a short message and hangs up.
-3. **The phone rings.** Sent rings your phone. If nobody picks up, Sent sends a `call.failed` webhook.
-4. **The app checks.** It marks the call as missed. Then it checks four rules. The number is real. The caller has not opted out. No text went to them in the last 12 hours (the default window). The daily cap is not reached.
-5. **The app texts back.** It sends a template message with an idempotency key built from the call id. In quiet hours it schedules the text for the morning.
-6. **The caller replies.** Sent sends `message.received`. The reply shows up under Needs reply. A STOP is saved and Sent answers it.
+1. **Call:** A caller dials your Sent number. Sent sends a signed `call.request` question to `/voice/callback`.
+2. **Answer:** The app checks the signature and saves the call. It replies within 2.5 seconds. In business hours it rings `FORWARD_TO`. After hours it plays a short message and hangs up.
+3. **Ring:** Sent rings your phone. If nobody picks up, Sent sends a `call.failed` webhook.
+4. **Check:** The app marks the call as missed. It sends a text only if four rules hold. The number is real. The caller has not opted out. No text went out in the last 12 hours, which is the default window. The daily cap is not reached.
+5. **Text:** The app sends a template message with an idempotency key built from the call id. In quiet hours it waits until morning.
+6. **Reply:** The caller writes back, and Sent sends `message.received`. The reply shows under Needs reply. A STOP is saved and Sent answers it.
 
 Sent allows one dial per answer and sends no further question when the dialed phone does not pick up. This is why the app learns about a missed call from the webhook or the call record and not from the callback, and why it rings one phone (`FORWARD_TO`) and not a list. To reach several people, use a hunt group at your phone provider and put its number in `FORWARD_TO`.
 
