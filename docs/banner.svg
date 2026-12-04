@@ -13,9 +13,42 @@ text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; fil
 .sub { font-size: 20px; fill: #4a4540; }
 .card { fill: #fff; stroke: #dedcdc; }
 .pill { fill: #fff; stroke: #dedcdc; }
-.wire { fill: none; stroke: #266df0; stroke-width: 1.6; }
+.wire { fill: none; stroke: #266df0; stroke-width: 1.6; stroke-dasharray: 5 7; }
 .cap { font-size: 12.5px; fill: #6b6560; }
 .pt { font-size: 12.5px; }
+.box { transform-box: fill-box; transform-origin: center; }
+
+/* One 9 second loop. The negative delay starts the picture at a moment when everything is visible. */
+.flow { animation: dash 0.9s linear infinite; }
+.ring { animation: ring 9s ease-in-out infinite; animation-delay: -4s; }
+.glow { animation: glow 9s ease-in-out infinite; animation-delay: -4s; }
+.s1 { animation: show1 9s ease-out infinite; animation-delay: -4s; }
+.s2 { animation: show2 9s ease-out infinite; animation-delay: -4s; }
+.beat { animation: beat 1.6s ease-in-out infinite; }
+.nudge { animation: nudge 9s ease-in-out infinite; animation-delay: -4s; }
+
+@keyframes dash { to { stroke-dashoffset: -24; } }
+@keyframes ring {
+  0%, 2% { transform: rotate(0); } 3% { transform: rotate(-14deg); } 5% { transform: rotate(14deg); }
+  7% { transform: rotate(-14deg); } 9% { transform: rotate(14deg); } 11% { transform: rotate(-8deg); }
+  13% { transform: rotate(8deg); } 15%, 100% { transform: rotate(0); }
+}
+@keyframes glow { 0%, 14% { stroke-opacity: 0.35; } 20%, 30% { stroke-opacity: 1; } 40%, 100% { stroke-opacity: 0.35; } }
+@keyframes show1 {
+  0%, 18% { opacity: 0; transform: translateY(12px); }
+  26%, 92% { opacity: 1; transform: translateY(0); }
+  97%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes show2 {
+  0%, 44% { opacity: 0; transform: translateY(12px); }
+  52%, 92% { opacity: 1; transform: translateY(0); }
+  97%, 100% { opacity: 0; transform: translateY(0); }
+}
+@keyframes beat { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes nudge { 0%, 54% { transform: scale(1); } 58% { transform: scale(1.07); } 63%, 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .flow, .ring, .glow, .s1, .s2, .beat, .nudge { animation: none; }
+}
 </style></defs>
 <rect width="1280" height="400" fill="#fdfcfc"/>
 <rect width="1280" height="400" fill="url(#dots)"/>
@@ -23,7 +56,7 @@ text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; fil
 <rect x="0.5" y="0.5" width="1279" height="399" fill="none" stroke="#ebe9e9"/>
 
 <rect x="80" y="64" width="252" height="30" rx="15" class="pill"/>
-<circle cx="99" cy="79" r="4" fill="#266df0"/>
+<circle cx="99" cy="79" r="4" fill="#266df0" class="beat"/>
 <text x="112" y="84" class="tag mono">BUILT ON THE SENT API</text>
 <text x="80" y="170" class="h">Missed a call?</text>
 <text x="80" y="236" class="h h2">Text them back.</text>
@@ -36,37 +69,44 @@ text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; fil
 <text x="293" y="358" text-anchor="middle" class="mono pt">SQLite or Postgres</text>
 
 <rect x="570" y="150" width="190" height="80" rx="14" class="card"/>
+<g class="ring box">
 <circle cx="600" cy="190" r="17" fill="#d93d3d"/>
 <path d="M811 174 q0 -4 4 -4 l3 0 l2 6 l-3 3 q3 6 9 9 l3 -3 l6 2 l0 3 q0 4 -4 4 q-20 -1 -20 -20 z" fill="#fff" transform="translate(-93.6 33.6) scale(0.85)"/>
+</g>
 <circle cx="613" cy="177" r="8" fill="#fff" stroke="#d93d3d" stroke-width="1.4"/>
 <path d="M610 174 l6 6 m0 -6 l-6 6" stroke="#d93d3d" stroke-width="1.6" stroke-linecap="round"/>
 <text x="628" y="188" style="font-size:15px;font-weight:600">Missed call</text>
 <text x="628" y="208" class="mono cap">+1 415 555 0142</text>
 
-<path d="M760 190 H880" class="wire"/>
+<path d="M760 190 H880" class="wire flow"/>
 <rect x="768" y="179" width="94" height="22" rx="11" class="pill"/>
 <text x="815" y="194.5" text-anchor="middle" class="mono pt">no answer</text>
 
-<rect x="880" y="154" width="72" height="72" rx="16" class="card" stroke="#266df0" filter="url(#lift)"/>
+<rect x="880" y="154" width="72" height="72" rx="16" class="card glow" stroke="#266df0" filter="url(#lift)"/>
 <text x="916" y="198" text-anchor="middle" style="font-size:21px;font-weight:700;letter-spacing:-0.5px">Sent</text>
 
-<path d="M952 190 H1040" class="wire"/>
+<path d="M952 190 H1040" class="wire flow"/>
 <rect x="958" y="179" width="76" height="22" rx="11" class="pill"/>
 <text x="996" y="194.5" text-anchor="middle" class="mono pt">text back</text>
 
+<g class="s1 box">
 <rect x="1040" y="122" width="196" height="136" rx="16" class="card" stroke="#266df0" stroke-width="1.6" filter="url(#lift)"/>
-<circle cx="1066" cy="150" r="5" fill="#3ddc84"/>
+<circle cx="1066" cy="150" r="5" fill="#3ddc84" class="beat"/>
 <text x="1080" y="155" style="font-size:16px;font-weight:600">Text sent</text>
 <rect x="1058" y="172" width="160" height="66" rx="14" fill="#266df0"/>
-<text x="1072" y="196" style="font-size:14px;fill:#fff">Sorry we missed your</text>
-<text x="1072" y="216" style="font-size:14px;fill:#fff">call. How can we help?</text>
+<text x="1070" y="196" style="font-size:13px;fill:#fff">Sorry we missed your</text>
+<text x="1070" y="216" style="font-size:13px;fill:#fff">call. How can we help?</text>
+</g>
 
-<path d="M1138 258 V296" class="wire"/>
+<g class="s2 box">
+<path d="M1138 258 V296" class="wire flow"/>
 <rect x="1108" y="266" width="60" height="22" rx="11" class="pill"/>
 <text x="1138" y="281.5" text-anchor="middle" class="mono pt">reply</text>
-
 <rect x="1040" y="296" width="196" height="76" rx="16" class="card"/>
 <text x="1058" y="322" style="font-size:15px;font-weight:600">Can I book Thursday?</text>
+<g class="nudge box">
 <rect x="1058" y="334" width="118" height="24" rx="12" fill="#fff4d6" stroke="#e0a82e"/>
 <text x="1117" y="350.5" text-anchor="middle" class="mono pt">needs a reply</text>
+</g>
+</g>
 </svg>
