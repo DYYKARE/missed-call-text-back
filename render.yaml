@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: missed-call-text-back
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: SENT_DM_API_KEY
+        sync: false
+      - key: SENT_DM_WEBHOOK_SECRET
+        sync: false
+      - key: SENT_VOICE_CALLBACK_SECRET
+        sync: false
+      - key: VOICE_NUMBER
+        sync: false
+      - key: FORWARD_TO
+        sync: false
+      - key: BUSINESS_NAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: BUSINESS_TIMEZONE
+        value: America/New_York
+      - key: BUSINESS_HOURS
+        value: mon-fri 09:00-17:00
+      - key: TRUST_PROXY
+        value: "1"

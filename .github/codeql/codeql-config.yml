@@ -1,0 +1,3 @@
+name: Missed call text back CodeQL configuration
+paths-ignore:
+  - tests

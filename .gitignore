@@ -1,0 +1,9 @@
+*.tsbuildinfo
+.env
+.next
+AGENTS.md
+CLAUDE.md
+data
+dist
+next-env.d.ts
+node_modules

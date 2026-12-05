@@ -1,0 +1,19 @@
+{
+  "name": "missed_call_text_back",
+  "category": "UTILITY",
+  "language": "en_US",
+  "submit_for_review": true,
+  "definition": {
+    "body": {
+      "multiChannel": {
+        "type": "text",
+        "template": "Hi, this is {{0:variable}}. Sorry we missed your call. Reply to this text with what you need and we will get back to you, or book a time here: {{1:variable}}\n\nReply STOP to opt out.",
+        "variables": [
+          { "id": 0, "name": "business_name", "type": "variable", "props": { "variableType": "text", "sample": "Maple Street Dental" } },
+          { "id": 1, "name": "booking_link", "type": "variable", "props": { "variableType": "text", "sample": "https://example.com/book" } }
+        ]
+      }
+    },
+    "definitionVersion": "1.0"
+  }
+}
