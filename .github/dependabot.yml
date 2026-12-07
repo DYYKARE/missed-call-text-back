@@ -10,6 +10,11 @@ updates:
         update-types:
           - minor
           - patch
+    # The app runs on Node 22, so the Node type definitions stay on 22.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: github-actions
     directory: /
     schedule:
