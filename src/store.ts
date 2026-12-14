@@ -117,7 +117,8 @@ export type ClaimResult = 'claimed' | 'already' | 'window' | 'cap';
 
 export type ReplyKind = 'reply' | 'keyword';
 export type ReplyKeyword = 'opt_out' | 'opt_in' | 'help';
-export type ReplyStatus = 'open' | 'handled' | 'flagged';
+export const REPLY_STATUSES = ['open', 'handled', 'flagged'] as const;
+export type ReplyStatus = (typeof REPLY_STATUSES)[number];
 
 export interface Reply {
   id: string;
@@ -211,7 +212,7 @@ export interface Store {
   listOptOuts(): Promise<OptOut[]>;
   addReply(reply: Omit<Reply, 'handledAt'>): Promise<boolean>;
   getReply(id: string): Promise<Reply | undefined>;
-  listReplies(limit: number): Promise<Reply[]>;
+  listReplies(limit: number, filter?: { status?: ReplyStatus }): Promise<Reply[]>;
   repliesFromCaller(caller: string, limit: number): Promise<Reply[]>;
   countOpenReplies(): Promise<number>;
   setReplyHandled(id: string, handled: boolean, at: Date): Promise<Reply | undefined>;
